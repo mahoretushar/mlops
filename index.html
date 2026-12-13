@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#1d2021" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2e5bc" media="(prefers-color-scheme: light)">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--HEAD-->
+<title>Automated ML Pipelines &amp; CI/CD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Gruvbox dark hard by default, gruvbox light on light devices or by the sun/moon button. */
+:root{
+  /* gruvbox dark hard (default) */
+  --bg:#1d2021; --panel:#282828; --raise:#32302f; --line:#3c3836; --line2:#504945;
+  --ink:#ebdbb2; --soft:#d5c4a1; --muted:#a89984;
+  --accent:#8ec07c; --accent-ink:#1d2021; --warm:#fe8019; --now:#fabd2f; --on-now:#1d2021; --ok:#b8bb26; --link:#83a598; --code:#fabd2f;
+  --accent-hi:#a3d38f; --now-hi:#fcc94a; --tint:rgba(142,192,124,0.10); --tint2:rgba(142,192,124,0.14);
+  color-scheme:dark;
+  --sans:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+/* gruvbox light: follows the device setting, or the sun/moon button */
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
+  --bg:#f2e5bc; --panel:#fbf1c7; --raise:#f9f5d7; --line:#e5d5ab; --line2:#d5c4a1;
+  --ink:#282828; --soft:#3c3836; --muted:#7c6f64;
+  --accent:#427b58; --accent-ink:#fbf1c7; --warm:#af3a03; --now:#b57614; --on-now:#282828; --ok:#79740e; --link:#076678; --code:#af3a03;
+  --accent-hi:#356a4a; --now-hi:#c88a22; --tint:rgba(66,123,88,0.08); --tint2:rgba(66,123,88,0.12);
+  color-scheme:light;
+}}
+:root[data-theme="light"]{
+  --bg:#f2e5bc; --panel:#fbf1c7; --raise:#f9f5d7; --line:#e5d5ab; --line2:#d5c4a1;
+  --ink:#282828; --soft:#3c3836; --muted:#7c6f64;
+  --accent:#427b58; --accent-ink:#fbf1c7; --warm:#af3a03; --now:#b57614; --on-now:#282828; --ok:#79740e; --link:#076678; --code:#af3a03;
+  --accent-hi:#356a4a; --now-hi:#c88a22; --tint:rgba(66,123,88,0.08); --tint2:rgba(66,123,88,0.12);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.wrap{max-width:78rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--link)}
+code{font:0.88em var(--mono);font-variant-ligatures:none;background:var(--raise);border:1px solid var(--line);border-radius:4px;padding:0.05em 0.35em;color:var(--code);overflow-wrap:anywhere}
+h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}
+.muted{color:var(--muted)}
+.eyebrow,.sub,.un{font:600 0.72rem var(--mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
+
+/* header */
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+header .wrap{padding-block:1.6rem 1.1rem;display:grid;gap:0.35rem}
+.codes{display:flex;flex-wrap:wrap;gap:0.4rem 0.9rem;font:500 0.78rem var(--mono);color:var(--muted)}
+.codes b{color:var(--accent);font-weight:600}
+h1{font:700 clamp(1.6rem,4.5vw,2.3rem) var(--sans);letter-spacing:-0.01em}
+header .wrap{position:relative}
+.theme{position:absolute;top:1.4rem;right:max(16px,env(safe-area-inset-right,0px));width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--raise);border:1px solid var(--line2);color:var(--ink)}
+.theme:hover{border-color:var(--accent);color:var(--accent)}
+.theme:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+.theme .ic{width:1.15rem;height:1.15rem}
+.theme .i-sun{display:none}
+:root[data-theme="dark"] .theme .i-sun{display:block} :root[data-theme="dark"] .theme .i-moon{display:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .theme .i-sun{display:block} :root:not([data-theme="light"]) .theme .i-moon{display:none} }
+h1,.codes{padding-right:3rem}
+.who{color:var(--soft);font-size:0.95rem}
+
+/* tabs */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:0.25rem;overflow-x:auto;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{flex:none;text-decoration:none;color:var(--muted);font:600 0.9rem var(--sans);padding:0.85rem 0.85rem 0.75rem;border-bottom:2px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,.btn:focus-visible,summary:focus-visible,.node:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+
+main .wrap{padding-block:1.5rem 3rem}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
+.view[hidden]{display:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1.25rem}
+.panel>h2,.sec-h{font:700 1.15rem var(--sans);margin-bottom:0.75rem}
+
+/* this week */
+.wk{border-color:var(--line2)}
+.wk-head{display:grid;gap:0.4rem;margin-bottom:1rem}
+.wk-head h2{font:700 clamp(1.3rem,3.6vw,1.7rem) var(--sans);display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem}
+.lead{margin:0;color:var(--soft);max-width:62ch}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:0.75rem}
+.steps li{display:flex;gap:0.75rem;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:0.9rem;min-width:0}
+.steps li>div{min-width:0}
+.steps b{font-size:1rem}
+.steps p{margin:0.15rem 0 0.6rem;color:var(--soft);font-size:0.92rem}
+.sn{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;font:700 0.85rem var(--mono);background:var(--bg);color:var(--accent);border:1px solid var(--line2)}
+
+/* semester strip */
+.strip{display:flex;align-items:center;overflow-x:auto;padding:0.3rem 0.1rem 0.5rem}
+.node{position:relative;flex:1 0 auto;display:flex;align-items:center;text-decoration:none}
+.node::before{content:"";flex:1;height:2px;background:var(--line2);min-width:0.6rem}
+.node:first-child::before{display:none}
+.node span{font:700 0.78rem var(--mono);padding:0.35rem 0.5rem;border-radius:6px;border:1px solid var(--line2);color:var(--muted);background:var(--bg)}
+.node.open span{color:var(--accent);border-color:var(--accent)}
+.node.open::before,.node.now::before{background:var(--accent)}
+.node.now span{background:var(--now);border-color:var(--now);color:var(--on-now)}
+.legend{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;font-size:0.82rem;color:var(--muted);margin-top:0.4rem}
+.legend i{display:inline-block;width:0.7rem;height:0.7rem;border-radius:3px;margin-right:0.35rem;vertical-align:-0.05rem;border:1px solid var(--line2)}
+.legend .l-now{background:var(--now);border-color:var(--now)} .legend .l-open{border-color:var(--accent)}
+
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.75rem}
+.q{display:grid;align-content:start;gap:0.2rem;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0.95rem 1rem}
+.q:hover{border-color:var(--accent)}
+.q b{font-size:0.98rem} .q span{color:var(--muted);font-size:0.86rem}
+.q .k{font:600 0.7rem var(--mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--accent)}
+
+/* buttons */
+.btns{display:flex;flex-wrap:wrap;gap:0.5rem}
+.btn{display:inline-flex;align-items:center;gap:0.45rem;text-decoration:none;font:600 0.86rem var(--sans);padding:0.5rem 0.8rem;border-radius:7px;border:1px solid var(--line2);color:var(--ink);background:var(--raise)}
+.btn:hover{border-color:var(--soft)}
+.btn .ic{width:1rem;height:1rem;flex:none}
+.btn.pdf .ic{color:var(--warm)}
+.btn.video .ic{color:var(--now)}
+.btn.lab{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.lab:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+.btn.primary{background:var(--now);border-color:var(--now);color:var(--on-now)}
+.btn.primary:hover{background:var(--now-hi);border-color:var(--now-hi)}
+.btn.main{border-color:var(--line2);background:var(--bg)}
+.btn.ghost{color:var(--muted);border-style:dashed;background:transparent}
+
+/* lab */
+.labcta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem}
+.labcta p{margin:0;color:var(--soft);max-width:44ch}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.ins{border-top:1px solid var(--line)}
+.ins:first-of-type{border-top:0}
+.ins>summary{display:flex;justify-content:space-between;align-items:center;padding:0.75rem 0;font-weight:600}
+.ins>summary::after,.prac>summary::after{content:"+";font:700 1rem var(--mono);color:var(--muted)}
+.ins[open]>summary::after,.prac[open]>summary::after{content:"\2212"}
+.ins>div{padding-bottom:0.75rem;color:var(--soft)}
+.ins ol,.ins ul{padding-left:1.3rem;margin:0}
+.ins li{margin:0.35rem 0}
+.tw{overflow-x:auto;margin:0.5rem 0}
+table{border-collapse:collapse;width:100%;font-size:0.9rem}
+th,td{text-align:left;vertical-align:top;padding:0.5rem 0.6rem;border-bottom:1px solid var(--line)}
+th{font:600 0.75rem var(--mono);letter-spacing:0.05em;text-transform:uppercase;color:var(--muted)}
+
+.pracs{display:grid;gap:0.5rem}
+.prac{background:var(--panel);border:1px solid var(--line);border-radius:9px}
+.prac.now{border-color:var(--now)}
+.ph{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:0.4rem 0.75rem;padding:0.8rem 1rem}
+.prac.locked .ph{grid-template-columns:auto 1fr auto auto}
+.pid{font:700 0.8rem var(--mono);color:var(--accent);background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:0.15rem 0.4rem}
+.pid.big{font-size:1rem}
+.pt{font-weight:600;min-width:0}
+.pw{font-size:0.82rem;color:var(--muted);white-space:nowrap}
+.pill{font:600 0.7rem var(--mono);letter-spacing:0.04em;padding:0.2rem 0.5rem;border-radius:99px;white-space:nowrap}
+.pill.now{background:var(--now);color:var(--on-now)}
+.pill.open{color:var(--accent);border:1px solid var(--accent)}
+.pill.locked{color:var(--muted);border:1px solid var(--line2)}
+.prac.locked{background:transparent;border-style:dashed}
+.prac.locked .pt,.prac.locked .pid{color:var(--muted)}
+.prac>summary.ph{grid-template-columns:auto 1fr auto auto auto}
+.pb{padding:0 1rem 1rem;display:grid;gap:0.75rem;color:var(--soft)}
+.pb p{margin:0}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:0.3rem 1rem;margin:0}
+.facts dt{font:600 0.72rem var(--mono);letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);padding-top:0.2rem}
+.facts dd{margin:0;color:var(--ink)}
+.vid{position:relative;aspect-ratio:16/9;max-width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* theory */
+.units{display:grid;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0.4rem 1.25rem}
+.unit{display:grid;grid-template-columns:minmax(15rem,0.9fr) minmax(0,1.3fr) minmax(15rem,1fr);gap:1.3rem;align-items:start;padding:1.15rem 0;border-top:1px solid var(--line);min-width:0}
+.unit:first-child{border-top:0}
+.uh{display:flex;gap:0.85rem;align-items:flex-start}
+.uh .unum{flex:none}
+.unit h3{font:700 1.08rem/1.3 var(--sans);margin-top:0.15rem}
+.unit .un{color:var(--accent)}
+.unit.soon .unum,.unit.soon .un,.unit.soon h3{color:var(--muted)}
+.unit.soon>p{grid-column:2/-1;margin:0.3rem 0 0}
+.topics{margin:0;padding-left:1.1rem;color:var(--soft);font-size:0.94rem;display:grid;gap:0.3rem}
+.topics li::marker{color:var(--accent)}
+.umat{display:grid;gap:0.45rem;align-content:start}
+.unit .btns .btn{font-size:0.82rem;padding:0.42rem 0.7rem}
+@media (max-width:900px){.unit{grid-template-columns:minmax(0,1fr)}.unit.soon>p{grid-column:auto}}
+
+/* course, notices */
+.cs h3{font:700 1.05rem var(--sans);margin-bottom:0.4rem}
+.cs p{margin:0.4rem 0;color:var(--soft);max-width:68ch}
+.cs strong{color:var(--ink)}
+.note{border-left:3px solid var(--warm);padding:0.2rem 0 0.2rem 0.9rem}
+.note time{font:600 0.78rem var(--mono);color:var(--warm)}
+.note p{margin:0.3rem 0;color:var(--soft)}
+.notes{display:grid;gap:1.1rem}
+
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:0.82rem}
+footer .wrap{padding-block:1.2rem 2rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem}
+
+/* icons */
+.ic{width:1.15rem;height:1.15rem;flex:none;vertical-align:-0.2em}
+
+/* home: start here */
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(16rem,1fr);gap:1.5rem;padding:1.6rem;
+  background:radial-gradient(120% 140% at 0% 0%,var(--tint),transparent 55%),var(--panel);border-color:var(--line2)}
+.hero-main{display:grid;gap:0.7rem;align-content:start}
+.hero-main h2{font:700 clamp(1.35rem,3.2vw,1.85rem) var(--sans);letter-spacing:-0.01em}
+.hero-main>p{margin:0;color:var(--soft);max-width:60ch}
+.eyebrow.now{color:var(--now)}
+.hero .eyebrow{color:var(--accent)}
+.howto{list-style:none;margin:0.2rem 0 0.4rem;padding:0;display:grid;gap:0.55rem}
+.howto li{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:0.7rem;align-items:baseline;color:var(--soft)}
+.howto li>span{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;display:inline-grid;place-items:center;font:700 0.78rem var(--mono);color:var(--accent);border:1px solid var(--accent);transform:translateY(0.15rem)}
+.howto a{color:var(--ink);font-weight:600;text-decoration-color:var(--accent);text-underline-offset:3px}
+.hero-side{align-self:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:1.2rem;display:grid;gap:0.7rem;align-content:start}
+.wkbig{font:700 2.2rem/1 var(--sans);color:var(--ink)} .wkbig b{color:var(--now)} .wkbig span{font-size:1rem;color:var(--muted);font-weight:500}
+.bar{height:0.55rem;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--now))}
+.wkdates{display:flex;align-items:center;gap:0.45rem;color:var(--soft);font-size:0.92rem}
+.wkdates .ic{color:var(--muted)}
+.wknow{border-top:1px solid var(--line);padding-top:0.7rem;display:grid;gap:0.35rem;font-weight:600}
+
+/* home: this week flow with arrows */
+.wk-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:0.8rem;margin-bottom:1.2rem}
+.wk-head>div{display:grid;gap:0.4rem}
+.wk-head h2{font:700 clamp(1.3rem,3.2vw,1.6rem) var(--sans);display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem}
+.wk-head .btn .ic{order:2}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:stretch}
+.fstep{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:1rem;display:flex;flex-direction:column;gap:0.35rem;min-width:0;transition:border-color .15s,transform .15s}
+.fstep:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ftop{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.3rem}
+.ficon{width:2.5rem;height:2.5rem;border-radius:10px;display:grid;place-items:center;background:var(--tint2);color:var(--accent)}
+.ficon .ic{width:1.35rem;height:1.35rem}
+.fnum{font:700 0.72rem var(--mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
+.fstep h3{font:700 1.1rem var(--sans)}
+.fstep p{margin:0 0 0.5rem;color:var(--soft);font-size:0.93rem;flex:1}
+.farrow{display:grid;place-items:center;padding:0 0.45rem}
+.farrow span{width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 5px var(--tint)}
+.farrow .ic{width:1.15rem;height:1.15rem;stroke-width:2.6}
+@media (max-width:1000px){
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .farrow{padding:0.45rem 0}
+  .farrow .ic{transform:rotate(90deg)}
+}
+
+/* home: tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.8rem}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.tiles{grid-template-columns:1fr}}
+.tile{display:flex;align-items:center;gap:0.9rem;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ticon{flex:none;width:2.6rem;height:2.6rem;border-radius:10px;display:grid;place-items:center;background:var(--raise);border:1px solid var(--line2);color:var(--accent)}
+.tt{display:grid;gap:0.1rem;min-width:0;flex:1}
+.tt b{font-size:1rem} .tt span{color:var(--muted);font-size:0.86rem}
+.chev{color:var(--muted)} .tile:hover .chev{color:var(--accent)}
+
+/* syllabus */
+.segtabs{display:inline-flex;flex-wrap:wrap;gap:0.3rem;padding:0.3rem;background:var(--panel);border:1px solid var(--line);border-radius:12px;justify-self:start}
+.segtabs button{display:inline-flex;align-items:center;gap:0.5rem;font:600 0.92rem var(--sans);color:var(--muted);background:transparent;border:0;border-radius:9px;padding:0.55rem 1rem;cursor:pointer}
+.segtabs button span{font:600 0.75rem var(--mono);color:inherit;opacity:0.8}
+.segtabs button:hover{color:var(--ink)}
+.segtabs button.on{background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.segtabs button.on .ic{color:var(--accent)}
+.segtabs button:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+.sylc{display:grid;gap:1.25rem}
+.sylc[hidden]{display:none}
+.syl-head{display:grid;gap:1.1rem;padding:1.5rem;background:radial-gradient(120% 140% at 0% 0%,var(--tint),transparent 55%),var(--panel)}
+.syl-title{display:grid;gap:0.3rem} .syl-title .eyebrow{color:var(--accent)}
+.syl-title h2{font:700 clamp(1.35rem,3.2vw,1.8rem) var(--sans)}
+.stats{display:grid;grid-template-columns:minmax(9rem,0.6fr) minmax(12rem,1fr) minmax(16rem,1.6fr);gap:0.8rem}
+.stat{display:flex;gap:0.8rem;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0.9rem 1rem;min-width:0}
+.stat>.ic{width:1.4rem;height:1.4rem;color:var(--accent);margin-top:0.15rem}
+.stat>div{display:grid;gap:0.25rem;min-width:0;flex:1}
+.stat b{font:700 1.05rem var(--sans)}
+.evbar{display:flex;gap:3px;height:1.5rem;border-radius:6px;overflow:hidden;margin-top:0.15rem}
+.evbar i{display:grid;place-items:center;min-width:2rem} .evbar b{font:700 0.75rem var(--mono);color:var(--accent-ink)} .evbar .seg2 b{color:var(--on-now)}
+.seg0{background:var(--accent)} .seg1{background:var(--link)} .seg2{background:var(--now)} .seg3{background:var(--warm)}
+.evlegend{display:flex;flex-wrap:wrap;gap:0.3rem 0.9rem;font-size:0.82rem;color:var(--soft)}
+.evlegend i{display:inline-block;width:0.65rem;height:0.65rem;border-radius:3px;margin-right:0.35rem}
+.prereq{display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem 0.8rem}
+.prereq.long{display:grid;gap:0.4rem}
+.prelist{margin:0;padding-left:1.1rem;color:var(--soft);display:grid;gap:0.3rem}
+.prelist li::marker{color:var(--accent)}
+.urow.noside .utopics{grid-column:3/-1}
+.chips{display:flex;flex-wrap:wrap;gap:0.4rem}
+.chip{font:500 0.84rem var(--sans);color:var(--ink);background:var(--raise);border:1px solid var(--line2);border-radius:99px;padding:0.2rem 0.7rem}
+.chip.tool{font:600 0.75rem var(--mono);color:var(--link);background:transparent;border-color:var(--line2);border-radius:6px;padding:0.12rem 0.45rem}
+.syl-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1.25rem;align-items:start}
+.ph3{display:flex;align-items:center;gap:0.55rem;font:700 1.08rem var(--sans);margin-bottom:0.9rem}
+.ph3 .ic{color:var(--accent)}
+.hint{margin:-0.5rem 0 0.7rem;color:var(--muted);font-size:0.9rem}
+.objs{list-style:none;counter-reset:o;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(26rem,1fr));gap:0.75rem 2rem}
+.objs li{counter-increment:o;display:grid;grid-template-columns:1.8rem 1fr;gap:0.7rem;color:var(--soft);line-height:1.5}
+.objs li::before{content:counter(o);width:1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;font:700 0.78rem var(--mono);color:var(--accent);background:var(--bg);border:1px solid var(--line2)}
+.cos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0.75rem}
+.cos li{display:flex;flex-direction:column;gap:0.6rem;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:0.9rem}
+.cos li>div{display:flex;flex-direction:column;gap:0.6rem;flex:1}
+.co{align-self:flex-start;font:700 0.8rem var(--mono);color:var(--accent-ink);background:var(--accent);border-radius:6px;padding:0.15rem 0.5rem}
+.cos p{margin:0;color:var(--ink);line-height:1.5;font-size:0.93rem;flex:1}
+.lvl{align-self:flex-start}
+.lvl{display:inline-block;font:600 0.72rem var(--mono);padding:0.12rem 0.5rem;border-radius:99px;border:1px solid currentColor}
+.lvl.l2{color:var(--link)} .lvl.l3{color:var(--accent)} .lvl.l5{color:var(--now)} .lvl.l6{color:var(--warm)}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0.5rem}
+.meta{display:inline-flex;align-items:center;gap:0.35rem;font:600 0.78rem var(--mono);color:var(--muted)}
+.meta .ic{width:0.95rem;height:0.95rem}
+.ulist{display:grid}
+.urow{display:grid;grid-template-columns:3.2rem minmax(13rem,0.9fr) minmax(0,1.5fr) minmax(15rem,1fr);gap:1.2rem;align-items:start;padding:1.15rem 0;border-top:1px solid var(--line)}
+.urow:first-child{border-top:0;padding-top:0.3rem}
+.unum{font:700 1.45rem/1 var(--mono);color:var(--accent);width:3.2rem;height:3.2rem;display:grid;place-items:center;border-radius:10px;background:var(--bg);border:1px solid var(--line2)}
+.utitle{display:grid;gap:0.3rem}
+.utitle h4{margin:0;font:700 1.08rem/1.3 var(--sans)}
+.umeta{display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.2rem}
+.umeta .meta{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0.15rem 0.5rem}
+.umeta .co-m{color:var(--accent)}
+.utopics{margin:0;padding-left:1.1rem;color:var(--soft);font-size:0.94rem;display:grid;gap:0.35rem}
+.utopics li::marker{color:var(--accent)}
+.uside{display:grid;gap:0.6rem}
+.ulab{display:flex;gap:0.6rem;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--now);border-radius:8px;padding:0.6rem 0.75rem}
+.ulab .ic{color:var(--now);margin-top:0.15rem}
+.ulab p{margin:0;font-size:0.9rem;color:var(--soft)} .ulab b{color:var(--now);margin-right:0.3rem}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem} .tools>.ic{color:var(--muted);width:1rem;height:1rem;margin-right:0.15rem}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:0.7rem}
+.plist li{display:grid;grid-template-columns:auto 1fr;gap:0.8rem;align-items:start;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:0.85rem 1rem}
+.plist p{margin:0 0 0.4rem;color:var(--ink);font-size:0.94rem;line-height:1.5}
+.callout{display:flex;gap:0.6rem;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--link);border-radius:8px;padding:0.6rem 0.8rem;margin:0 0 0.9rem}
+.callout .ic{color:var(--link);margin-top:0.15rem} .callout p{margin:0;color:var(--soft);font-size:0.92rem}
+@media (max-width:1150px){.cos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .cos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .urow{grid-template-columns:3.2rem 1fr}
+  .urow .utopics,.urow .uside{grid-column:2}
+  .stats{grid-template-columns:1fr 1fr} .stat.wide{grid-column:1/-1}
+}
+@media (max-width:560px){
+  .stats{grid-template-columns:1fr}
+  .plist{grid-template-columns:1fr}
+  .cos{grid-template-columns:1fr}
+  .objs{grid-template-columns:1fr}
+  .urow{grid-template-columns:2.6rem minmax(0,1fr);gap:0.7rem 0.8rem}
+  .urow .utopics,.urow .uside{grid-column:1/-1}
+  .unum{width:2.6rem;height:2.6rem;font-size:1.1rem}
+  .hero,.syl-head{padding:1.1rem}
+}
+
+/* lab guide */
+.gnav{display:flex;flex-wrap:wrap;gap:0.5rem}
+.gnav a{text-decoration:none;font:600 0.85rem var(--sans);color:var(--ink);border:1px solid var(--line2);border-radius:99px;padding:0.4rem 0.85rem;background:var(--panel)}
+.gnav a:hover{border-color:var(--accent);color:var(--accent)}
+.gpart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.4rem 1.4rem 1.2rem;scroll-margin-top:4rem}
+.gtag{font:700 0.75rem var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);display:inline-block;padding:0.2rem 0.55rem;border-radius:5px;margin-bottom:0.5rem}
+.gh{font:700 clamp(1.25rem,3vw,1.55rem) var(--sans);margin-bottom:0.8rem}
+.gpart p{margin:0.45rem 0;color:var(--soft);max-width:72ch}
+.gpart strong{color:var(--ink)}
+.stepper{list-style:none;margin:0.6rem 0 0;padding:0;display:grid}
+.step{display:grid;grid-template-columns:2.6rem 1fr;gap:1rem}
+.rail{display:flex;flex-direction:column;align-items:center}
+.num{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;font:700 1.05rem var(--mono);background:var(--accent);color:var(--accent-ink)}
+.step:not(:last-child) .num::after{content:"";position:absolute}
+.rail{position:relative}
+.step:not(:last-child) .rail::before{content:"";position:absolute;top:2.7rem;bottom:2.4rem;left:50%;width:2px;transform:translateX(-50%);background:linear-gradient(var(--accent),var(--line2))}
+.rarrow{margin-top:auto;margin-bottom:0.3rem;width:1.8rem;height:1.8rem;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1.5px solid var(--accent);color:var(--accent)}
+.rarrow .ic{width:1rem;height:1rem;stroke-width:2.6}
+.step:not(:last-child) .sc{padding-bottom:1.6rem}
+.sc{min-width:0;padding-bottom:0.4rem}
+.sc h3{font:700 1.12rem var(--sans);display:flex;flex-wrap:wrap;align-items:baseline;gap:0.2rem 0.6rem;padding-top:0.35rem;margin-bottom:0.3rem}
+.stepword{font:700 0.72rem var(--mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--accent)}
+.sc ul,.sc ol,.gbody ol,.gbody ul{margin:0.4rem 0;padding-left:1.3rem;color:var(--soft)}
+.sc li,.gbody li{margin:0.25rem 0}
+blockquote{max-width:46rem;margin:0.7rem 0;padding:0.6rem 0.9rem;background:var(--raise);border:1px solid var(--line2);border-left:3px solid var(--now);border-radius:6px}
+blockquote p{margin:0;color:var(--ink)}
+blockquote strong:first-child{color:var(--now);margin-right:0.2rem}
+.code{position:relative;margin:0.6rem 0;max-width:46rem}
+.code pre{margin:0;background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:0.8rem 4.8rem 0.8rem 0.9rem;overflow-x:auto}
+.code pre code{font-variant-ligatures:none;background:none;border:0;padding:0;color:var(--ok);font-size:0.92rem;white-space:pre}
+.copy{position:absolute;top:0.45rem;right:0.45rem;font:600 0.75rem var(--mono);color:var(--ink);background:var(--raise);border:1px solid var(--line2);border-radius:5px;padding:0.3rem 0.6rem;cursor:pointer}
+.copy:hover{border-color:var(--accent);color:var(--accent)}
+.checklist ul{list-style:none;padding-left:0}
+.checklist li{display:flex;gap:0.6rem;align-items:center;padding:0.45rem 0;border-bottom:1px solid var(--line);color:var(--ink)}
+.checklist input{width:1.15rem;height:1.15rem;accent-color:var(--accent);flex:none}
+.gbody{color:var(--soft)}
+
+@media (max-width:560px){
+  .step{grid-template-columns:2rem 1fr;gap:0.7rem}
+  .num{width:2rem;height:2rem;font-size:0.9rem}
+  .gpart{padding:1.1rem 1rem}
+  .ph,.prac>summary.ph,.prac.locked .ph{grid-template-columns:auto 1fr auto}
+  .pw{display:none}
+  .facts{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>try{var t=localStorage.getItem("fe-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<!--/HEAD-->
+</head>
+<body>
+<!--BODY-->
+<header><div class="wrap">
+  <div class="codes"><span><b>24AIH6L01</b> theory</span><span><b>24AIH6P01</b> lab</span><span>AY 2026-27</span></div>
+  <h1>Automated ML Pipelines &amp; CI/CD</h1>
+  <div class="who">T.Y. B.Tech (Honours) AI Systems &amp; MLOps, Semester VI &middot; Prof. Tushar R. Mahore</div>
+  <button class="theme" type="button" aria-label="Switch light or dark colours" title="Light or dark"><svg class="ic i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg><svg class="ic i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></button>
+</div></header>
+
+<nav aria-label="Sections"><div class="wrap">
+  <a href="#home" data-v="home">Home</a>
+  <a href="#guide" data-v="guide">Lab guide</a>
+  <a href="#practicals" data-v="practicals">Practicals</a>
+  <a href="#theory" data-v="theory">Theory</a>
+  <a href="#syllabus" data-v="syllabus">Syllabus</a>
+  <a href="#about" data-v="about">About</a>
+  <a href="#notices" data-v="notices">Notices</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<section class="view" id="v-home">
+  <div class="panel hero">
+<div class="hero-main">
+  <span class="eyebrow">Start here</span>
+  <h2>Everything for this course, in one place</h2>
+  <p>Theory notes, lab practicals, the lab guide, the syllabus and notices all live on this page. Bookmark it.</p>
+  <ol class="howto">
+    <li><span>1</span><div>New to the lab? Read the <a href="#guide">Lab guide</a> once. It shows every step.</div></li>
+    <li><span>2</span><div>Every week, do the <a href="#thisweek">four steps for this week</a> below.</div></li>
+    <li><span>3</span><div>For theory, open <a href="#theory">Theory</a> for notes, slides and assignments.</div></li>
+  </ol>
+  <div class="btns"><a class="btn primary" href="#guide"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></svg>Read the lab guide</a><a class="btn lab" href="https://github.com/mahoretushar/mlops-lab-starter" target="_blank" rel="noopener">Open the starter repository<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a></div>
+</div>
+<aside class="hero-side">
+  <div class="eyebrow">Semester progress</div>
+  <div class="wkbig">Week <b>1</b> <span>of 13</span></div>
+  <div class="bar" role="img" aria-label="Week 1 of 13"><i style="width:8%"></i></div>
+  <div class="wkdates"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /> <path d="M16 2v4" /> <rect width="18" height="18" x="3" y="4" rx="2" /> <path d="M3 10h18" /> <path d="M8 14h.01" /> <path d="M12 14h.01" /> <path d="M16 14h.01" /> <path d="M8 18h.01" /> <path d="M12 18h.01" /> <path d="M16 18h.01" /></svg>14 Dec to 19 Dec</div>
+  <div class="wknow"><span class="eyebrow">This week's practical</span><div><span class="pid">P0</span> Set Up Your Workspace</div></div>
+</aside></div>
+  <div class="panel wk" id="thisweek"><div class="wk-head"><div><span class="eyebrow now">This week &middot; 14 Dec to 19 Dec</span><h2><span class="pid">P0</span> Set Up Your Workspace</h2><p class="lead">Create your own lab repository and codespace, save your roll number and register.</p></div><a class="btn" href="#p0">Practical details<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a></div><ol class="flow"><li class="fstep"><div class="ftop"><span class="ficon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" /></svg></span><span class="fnum">Step 1</span></div><h3>Watch</h3><p>the practical video at home, before the lab.</p><div class=btns><a class="btn video" href="https://youtu.be/5ryNV2tJsu8" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" /></svg>Watch the video</a></div></li><li class="farrow" aria-hidden="true"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span></li><li class="fstep"><div class="ftop"><span class="ficon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg></span><span class="fnum">Step 2</span></div><h3>Print</h3><p>the manual pages and read them.</p><div class=btns><a class="btn pdf" href="files/P0_Manual_Chapter.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>P0 chapter</a><a class="btn pdf" href="files/24AIH6P01_Lab_Manual_Front_Part.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Front part</a></div></li><li class="farrow" aria-hidden="true"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span></li><li class="fstep"><div class="ftop"><span class="ficon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg></span><span class="fnum">Step 3</span></div><h3>Set up</h3><p>follow Part A of the Lab guide: your repository, your codespace and your roll number.</p></li><li class="farrow" aria-hidden="true"><span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span></li><li class="fstep"><div class="ftop"><span class="ficon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg></span><span class="fnum">Step 4</span></div><h3>Check</h3><p>run <code>lab check p00</code> until 10/10 gates pass, fill the registration form, then stop the codespace.</p><div class=btns><a class="btn lab" href="https://github.com/codespaces" target="_blank" rel="noopener">My codespaces<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a></div></li></ol></div>
+  <div>
+    <h2 class="sec-h">Find everything</h2>
+    <div class="tiles"><a class="tile" href="#guide"><span class="ticon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></svg></span><span class="tt"><b>Lab guide</b><span>Week 1 setup and the 8 steps of every lab</span></span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a><a class="tile" href="#practicals"><span class="ticon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg></span><span class="tt"><b>Practicals</b><span>Video, manual chapter and aim of each practical</span></span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a><a class="tile" href="#theory"><span class="ticon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg></span><span class="tt"><b>Theory</b><span>Notes, slides and assignments, unit by unit</span></span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a><a class="tile" href="#syllabus"><span class="ticon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 12h-5" /> <path d="M15 8h-5" /> <path d="M19 17V5a2 2 0 0 0-2-2H4" /> <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></svg></span><span class="tt"><b>Syllabus</b><span>Units, course outcomes, list of practicals</span></span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a><a class="tile" href="#about"><span class="ticon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></svg></span><span class="tt"><b>About</b><span>The course, the lab, schedule and evaluation</span></span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a><a class="tile" href="#notices"><span class="ticon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></span><span class="tt"><b>Notices</b><span>Announcements, newest first</span></span><svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a></div>
+  </div>
+  <div class="panel">
+    <h2>Lab practicals this semester</h2>
+    <div class="strip"><a class="node now" href="#p0" data-go="lab" title="Set Up Your Workspace: This week"><span>P0</span></a><a class="node locked" href="#p1" data-go="lab" title="Repository and CI Setup: Black and Flake8 on GitHub Actions: Opens week 2"><span>P1</span></a><a class="node locked" href="#p2" data-go="lab" title="Automated ML Unit Testing with PyTest in CI: Opens week 3"><span>P2</span></a><a class="node locked" href="#p3" data-go="lab" title="Data Versioning with DVC and a Remote Store: Opens week 4"><span>P3</span></a><a class="node locked" href="#p4" data-go="lab" title="Data Contract Testing with Great Expectations: Opens week 5"><span>P4</span></a><a class="node locked" href="#p5" data-go="lab" title="Multi-Stage Dockerization of a scikit-learn Model: Opens week 6"><span>P5</span></a><a class="node locked" href="#p6" data-go="lab" title="Airflow DAG Development: Ingest to Evaluate: Opens week 7"><span>P6</span></a><a class="node locked" href="#p7" data-go="lab" title="Event-Driven Pipeline Orchestration: Opens week 8"><span>P7</span></a><a class="node locked" href="#p8" data-go="lab" title="Feature Store Integration with Feast: Opens week 9"><span>P8</span></a><a class="node locked" href="#p9" data-go="lab" title="Vulnerability Assessment with Trivy: Opens week 10"><span>P9</span></a><a class="node locked" href="#p10" data-go="lab" title="Full CI/CD/CT Pipeline: Git, DVC and GitHub Actions: Opens week 11"><span>P10</span></a><a class="node locked" href="#mp" data-go="lab" title="Mini Project (any one option): Opens week 12"><span>MP</span></a></div>
+    <div class="legend"><span><i class="l-now"></i>This week</span><span><i class="l-open"></i>Open</span><span><i></i>Opens later</span></div>
+  </div>
+  <div class="panel"><h2>Latest notice</h2><article class="note"><time>14 Dec 2026</time><p>Welcome to Automated ML Pipelines &amp; CI/CD. Bookmark this page: everything for the theory and the lab is here.</p>
+<p>For the first practical (P0), watch the P0 video, print the front part of the lab manual and the P0 chapter, and bring them with your journal. Before the lab, check that the email address of your GitHub account is verified.</p>
+</article><p style="margin:0.8rem 0 0"><a href="#notices">All notices</a></p></div>
+</section>
+
+<section class="view" id="v-guide" hidden>
+  <div class="gnav"><a href="#g-part-a-week-1-only-set-up-your-workspace">Week 1 only: set up your workspace (do this once)</a><a href="#g-part-b-every-lab-the-8-steps">Every lab: the 8 steps</a><a href="#g-before-you-leave-the-lab">Before you leave the lab</a><a href="#g-rules">Rules</a><a href="#g-something-went-wrong">Something went wrong?</a></div>
+  <section class="gpart steps-part" id="g-part-a-week-1-only-set-up-your-workspace"><div class="gtag">Part A</div><h2 class="gh">Week 1 only: set up your workspace (do this once)</h2><ol class="stepper"><li class="step"><div class="rail"><span class="num">1</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 1</span>Open the starter repository</h3><p>Sign in to GitHub in the browser, then open the starter repository: <a class="btn lab" href="https://github.com/mahoretushar/mlops-lab-starter" target="_blank" rel="noopener">Open the starter repository<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a></p>
+<p>Your GitHub account must have a verified email address. Check it in GitHub <strong>Settings</strong>, <strong>Emails</strong>.</p>
+</div></li><li class="step"><div class="rail"><span class="num">2</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 2</span>Make your own copy</h3><p>Click <strong>Use this template</strong>, then <strong>Create a new repository</strong>.</p>
+<ul>
+<li>Name it <code>mlops-lab-&lt;your roll number&gt;</code>, for example <code>mlops-lab-23</code></li>
+<li>Keep it <strong>Public</strong></li>
+<li>Click <strong>Create repository</strong></li>
+</ul>
+<blockquote>
+<p><strong>→</strong> You now have your own repository, <code>mlops-lab-23</code>. You do every practical of the semester in this one repository.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">3</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 3</span>Open a codespace</h3><p>In your new repository, click <strong>Code</strong>, open the <strong>Codespaces</strong> tab and click <strong>Create codespace on main</strong>.</p>
+<p>The first start takes a few minutes. When the editor opens, click <strong>Trust Folder &amp; Continue</strong>, then open the terminal at the bottom.</p>
+<blockquote>
+<p><strong>→</strong> A Visual Studio Code editor opens in the browser. This is a Linux computer in the cloud: nothing is installed on your own computer.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">4</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 4</span>Save your roll number and check the workspace</h3><p>Type these two lines. Write <strong>your</strong> roll number instead of 23.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>lab init 23
+lab doctor</code></pre></div>
+<blockquote>
+<p><strong>→</strong> The last line says <code>8/8 checks passed.</code> If Docker fails just after the codespace opens, wait one minute and run <code>lab doctor</code> again.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">5</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 5</span>Push and check Practical 0</h3><div class="code"><button class="copy" type="button">Copy</button><pre><code>git add lab.json
+git commit -m &quot;P0: set roll number&quot;
+git push
+lab check p00</code></pre></div>
+<blockquote>
+<p><strong>→</strong> The last lines say <code>10/10 gates passed.</code> and <code>P00 complete.</code></p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">6</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 6</span>Register once</h3><p>Fill the <a href="https://docs.google.com/forms/d/e/1FAIpQLSfhEpaYlIjLDBawhQX6RKWetMZVPnDCKvubPjMwRxPhXZ2ipA/viewform" target="_blank" rel="noopener">registration form</a>: roll number, full name, GitHub username and your repository link.</p>
+</div></li><li class="step"><div class="rail"><span class="num">7</span></div><div class="sc"><h3><span class="stepword">Step 7</span>Save your free hours</h3><ul>
+<li>In GitHub, open <strong>Settings</strong>, <strong>Codespaces</strong> and set the <strong>Default idle timeout</strong> to 30 minutes</li>
+<li>At the end of the session stop the codespace: open <a href="https://github.com/codespaces" target="_blank" rel="noopener">github.com/codespaces</a>, click the <strong>...</strong> button next to your codespace, then <strong>Stop codespace</strong></li>
+</ul>
+<blockquote>
+<p><strong>→</strong> You get 120 free core hours a month (180 with the GitHub Student Developer Pack). A 2-core codespace uses 2 per hour, so that is 60 working hours a month.</p>
+</blockquote>
+</div></li></ol></section><section class="gpart steps-part" id="g-part-b-every-lab-the-8-steps"><div class="gtag">Part B</div><h2 class="gh">Every lab: the 8 steps</h2><ol class="stepper"><li class="step"><div class="rail"><span class="num">1</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 1</span>Before the lab: watch, print, read</h3><p>At home or before the lab starts:</p>
+<ul>
+<li>watch this week's demo video (on the <strong>Practicals</strong> tab of this page)</li>
+<li>print this week's manual chapter and read it</li>
+<li>keep the printed chapter and your journal in your bag</li>
+</ul>
+</div></li><li class="step"><div class="rail"><span class="num">2</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 2</span>Open your codespace</h3><p>Open <a href="https://github.com/codespaces" target="_blank" rel="noopener">github.com/codespaces</a> and click your codespace for <code>mlops-lab-&lt;roll&gt;</code>. It opens in the browser where you left it.</p>
+<blockquote>
+<p><strong>→</strong> If you deleted it, open your repository, click <strong>Code</strong>, <strong>Codespaces</strong>, <strong>Create codespace on main</strong>. Everything you pushed is still there.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">3</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 3</span>Bring in this week&#x27;s files</h3><p>Write this week's practical number instead of 01:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>lab start p01</code></pre></div>
+<blockquote>
+<p><strong>→</strong> New files appear in your repository, and the guide for this week is in <code>docs/P01.md</code>. If it says the practical is not released yet, wait for its week.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">4</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 4</span>Follow the guide</h3><p>Open <code>docs/P01.md</code> on the left and do the <strong>Core</strong> steps in order.</p>
+<ul>
+<li>Type the commands yourself and read what each one does</li>
+<li>Your faults and targets come from your roll number: see them with <code>lab variant</code></li>
+</ul>
+</div></li><li class="step"><div class="rail"><span class="num">5</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 5</span>Commit and push after every working step</h3><div class="code"><button class="copy" type="button">Copy</button><pre><code>git status
+git add &lt;the files you changed&gt;
+git commit -m &quot;P1: what you did&quot;
+git push</code></pre></div>
+<blockquote>
+<p><strong>→</strong> <code>git status</code> lists the files you changed. Never commit passwords, access keys or tokens.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">6</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 6</span>Watch CI on GitHub</h3><p>Open your repository on GitHub and click the <strong>Actions</strong> tab. Every push starts a run.</p>
+<ul>
+<li><strong>Red</strong> (failed): click the run, open the failed step, read the last lines of the log, fix the problem, then commit and push again</li>
+<li><strong>Green</strong> (passed): your push is good</li>
+</ul>
+</div></li><li class="step"><div class="rail"><span class="num">7</span><span class="rarrow"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /> <path d="m19 12-7 7-7-7" /></svg></span></div><div class="sc"><h3><span class="stepword">Step 7</span>Check the gates</h3><div class="code"><button class="copy" type="button">Copy</button><pre><code>lab check p01</code></pre></div>
+<blockquote>
+<p><strong>→</strong> Every gate shows <strong>PASS</strong>. If one shows FAIL, read its message, fix it, push, and run <code>lab check</code> again. If it says a run is still in progress, wait a minute.</p>
+</blockquote>
+</div></li><li class="step"><div class="rail"><span class="num">8</span></div><div class="sc"><h3><span class="stepword">Step 8</span>Experiment, journal, stop</h3><ul>
+<li>Do the <strong>Experiment</strong> items of the guide and write the table in your journal</li>
+<li>If you finish early, try the <strong>Challenge</strong></li>
+<li>Stop your codespace at <a href="https://github.com/codespaces" target="_blank" rel="noopener">github.com/codespaces</a> before you leave</li>
+</ul>
+</div></li></ol></section><section class="gpart checklist" id="g-before-you-leave-the-lab"><h2 class="gh">Before you leave the lab</h2><div class="gbody"><ul class="task-list">
+<li><label><input type="checkbox" /><code>lab check</code> shows every gate as PASS</label></li>
+<li><label><input type="checkbox" /><code>git status</code> says "nothing to commit" and my work is pushed</label></li>
+<li><label><input type="checkbox" />The Experiment table is written in my journal</label></li>
+<li><label><input type="checkbox" />I stopped my codespace</label></li>
+</ul>
+</div></section><section class="gpart plain" id="g-rules"><h2 class="gh">Rules</h2><div class="gbody"><ol type="1">
+<li>Do every practical in the same repository, <code>mlops-lab-&lt;roll&gt;</code>. Practicals build on each other.</li>
+<li>Type the commands yourself. Copying blocks without reading them is the most common reason a pipeline fails later.</li>
+<li>Your files, faults and targets come from your roll number. A friend's solution will not pass your checks.</li>
+<li>Commit after every working step with a clear message. Your commit history and your GitHub Actions runs are part of the evaluation.</li>
+<li>Never commit passwords, access keys or tokens.</li>
+<li>Stop your codespace at the end of every session. Your free hours are limited.</li>
+</ol>
+</div></section><section class="gpart plain" id="g-something-went-wrong"><h2 class="gh">Something went wrong?</h2><div class="gbody"><div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cannot create a repository or a codespace</td>
+<td>Verify your email in GitHub <strong>Settings</strong>, <strong>Emails</strong></td>
+</tr>
+<tr>
+<td><code>lab: command not found</code></td>
+<td>In the repository folder run <code>sudo ln -sf "$PWD/tools/lab" /usr/local/bin/lab</code></td>
+</tr>
+<tr>
+<td>"Docker engine running" FAIL just after opening</td>
+<td>Wait one minute and run <code>lab doctor</code> again. If it still fails: Command Palette, "Codespaces: Rebuild Container"</td>
+</tr>
+<tr>
+<td>Downloads are very slow or hang</td>
+<td>Run <code>bash .devcontainer/fix-network.sh</code>, then try again</td>
+</tr>
+<tr>
+<td>Gate "Repository named mlops-lab-<roll>" FAIL</td>
+<td>Rename the repository in its <strong>Settings</strong>, then run <code>git remote set-url origin https://github.com/&lt;user&gt;/mlops-lab-&lt;roll&gt;.git</code></td>
+</tr>
+<tr>
+<td>A gate says a file is not pushed</td>
+<td><code>git add</code>, <code>git commit</code>, <code>git push</code>, then <code>lab check</code> again</td>
+</tr>
+<tr>
+<td>A run is still in progress</td>
+<td>Wait for the run to finish in the <strong>Actions</strong> tab, then <code>lab check</code> again</td>
+</tr>
+<tr>
+<td>The run is red</td>
+<td>Open the failed step in the <strong>Actions</strong> tab, read the last lines of the log, fix, push again</td>
+</tr>
+<tr>
+<td>Still stuck</td>
+<td>Check the Troubleshooting table in this week's manual chapter, then ask your teacher</td>
+</tr>
+</tbody>
+</table></div>
+</div></section>
+</section>
+
+<section class="view" id="v-practicals" hidden>
+  <div class="panel labcta"><div><h2 class="sec-h" style="margin-bottom:0.3rem">Lab starter repository</h2>
+    <p>Every practical happens in your own copy of this repository, in a GitHub codespace. Start each week with <code>lab start</code> and finish when <code>lab check</code> shows every gate as PASS.</p></div>
+    <div class="btns"><a class="btn lab" href="https://github.com/mahoretushar/mlops-lab-starter" target="_blank" rel="noopener">Open the starter repository<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a><a class="btn pdf" href="files/24AIH6P01_Lab_Manual_Front_Part.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Lab manual front part</a></div></div>
+  <h2 class="sec-h" style="margin:0.4rem 0 -0.4rem">Practicals</h2>
+  <div class="pracs"><details class="prac now" id="p0" open><summary class="ph"><span class="pid">P0</span><span class="pt">Set Up Your Workspace</span><span class="pw">Week 1</span><span class="pill now">This week</span></summary><div class="pb"><dl class="facts"><dt>Aim</dt><dd>Create your own lab repository and codespace, save your roll number and register.</dd><dt>You take home</dt><dd>Your own lab repository, a working codespace and your roll number saved.</dd></dl><p>Your GitHub account needs a verified email address before the lab.</p>
+<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/5ryNV2tJsu8" title="Practical video" loading="lazy" allowfullscreen allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"></iframe></div><div class="btns"><a class="btn video" href="https://youtu.be/5ryNV2tJsu8" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" /></svg>Watch the video</a><a class="btn pdf" href="files/P0_Manual_Chapter.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Manual chapter (print it)</a><a class="btn pdf" href="files/24AIH6P01_Lab_Manual_Front_Part.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Manual front part (print once)</a><a class="btn lab" href="https://github.com/mahoretushar/mlops-lab-starter" target="_blank" rel="noopener">Starter repository<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></a></div></div></details><div class="prac locked" id="p1"><div class="ph"><span class="pid">P1</span><span class="pt">Repository and CI Setup: Black and Flake8 on GitHub Actions</span><span class="pw">Week 2</span><span class="pill locked">Opens week 2</span></div></div><div class="prac locked" id="p2"><div class="ph"><span class="pid">P2</span><span class="pt">Automated ML Unit Testing with PyTest in CI</span><span class="pw">Week 3</span><span class="pill locked">Opens week 3</span></div></div><div class="prac locked" id="p3"><div class="ph"><span class="pid">P3</span><span class="pt">Data Versioning with DVC and a Remote Store</span><span class="pw">Week 4</span><span class="pill locked">Opens week 4</span></div></div><div class="prac locked" id="p4"><div class="ph"><span class="pid">P4</span><span class="pt">Data Contract Testing with Great Expectations</span><span class="pw">Week 5</span><span class="pill locked">Opens week 5</span></div></div><div class="prac locked" id="p5"><div class="ph"><span class="pid">P5</span><span class="pt">Multi-Stage Dockerization of a scikit-learn Model</span><span class="pw">Week 6</span><span class="pill locked">Opens week 6</span></div></div><div class="prac locked" id="p6"><div class="ph"><span class="pid">P6</span><span class="pt">Airflow DAG Development: Ingest to Evaluate</span><span class="pw">Week 7</span><span class="pill locked">Opens week 7</span></div></div><div class="prac locked" id="p7"><div class="ph"><span class="pid">P7</span><span class="pt">Event-Driven Pipeline Orchestration</span><span class="pw">Week 8</span><span class="pill locked">Opens week 8</span></div></div><div class="prac locked" id="p8"><div class="ph"><span class="pid">P8</span><span class="pt">Feature Store Integration with Feast</span><span class="pw">Week 9</span><span class="pill locked">Opens week 9</span></div></div><div class="prac locked" id="p9"><div class="ph"><span class="pid">P9</span><span class="pt">Vulnerability Assessment with Trivy</span><span class="pw">Week 10</span><span class="pill locked">Opens week 10</span></div></div><div class="prac locked" id="p10"><div class="ph"><span class="pid">P10</span><span class="pt">Full CI/CD/CT Pipeline: Git, DVC and GitHub Actions</span><span class="pw">Week 11</span><span class="pill locked">Opens week 11</span></div></div><div class="prac locked" id="mp"><div class="ph"><span class="pid">MP</span><span class="pt">Mini Project (any one option)</span><span class="pw">Weeks 12 and 13</span><span class="pill locked">Opens week 12</span></div></div></div>
+</section>
+
+<section class="view" id="v-theory" hidden>
+  <h2 class="sec-h" style="margin-bottom:-0.4rem">Theory units</h2>
+  <div class="units"><section class="unit"><div class="uh"><span class="unum">01</span><div><div class="un">Unit 1</div><h3>MLOps Principles &amp; Production Lifecycle</h3></div></div><div class="ut"><ul class="topics"><li>The production gap</li><li>DevOps vs. MLOps</li><li>Google&#x27;s MLOps maturity levels</li><li>Technical debt in AI and the CACE principle</li><li>Microservices vs. monolithic architectures</li></ul></div><div class="umat"><div class="sub">Study material</div><div class="btns"><a class="btn pdf main" href="files/24AIH6L01_Unit_01_Notes.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Notes</a><a class="btn pdf main" href="files/24AIH6L01_Unit_01_Classroom_Slides.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Slides</a></div><div class=sub>Assignments</div><div class=btns><a class="btn pdf" href="files/24AIH6L01_Unit_01_Assignment.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Assignment 1</a></div></div></section><section class="unit"><div class="uh"><span class="unum">02</span><div><div class="un">Unit 2</div><h3>CI/CD for Machine Learning</h3></div></div><div class="ut"><ul class="topics"><li>YAML pipelines</li><li>Unit, integration and property-based testing</li><li>Multi-stage builds</li><li>Semantic versioning</li><li>Blue-green, canary and shadow deployments</li></ul></div><div class="umat"><div class="sub">Study material</div><div class="btns"><a class="btn pdf main" href="files/24AIH6L01_Unit_02_Notes.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Notes</a><a class="btn pdf main" href="files/24AIH6L01_Unit_02_Classroom_Slides.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Slides</a></div><div class=sub>Assignments</div><div class=btns><a class="btn pdf" href="files/24AIH6L01_Unit_02_Assignment.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Assignment 2</a></div></div></section><section class="unit"><div class="uh"><span class="unum">03</span><div><div class="un">Unit 3</div><h3>Data Versioning &amp; Feature Engineering</h3></div></div><div class="ut"><ul class="topics"><li>DVC architecture and metadata pointers</li><li>Schema enforcement with Great Expectations</li><li>Offline and online feature stores</li><li>Training-serving skew</li></ul></div><div class="umat"><div class="sub">Study material</div><div class="btns"><a class="btn pdf main" href="files/24AIH6L01_Unit_03_Notes.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Notes</a><a class="btn pdf main" href="files/24AIH6L01_Unit_03_Classroom_Slides.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Slides</a></div><div class=sub>Assignments</div><div class=btns><a class="btn pdf" href="files/24AIH6L01_Unit_03_Assignment.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Assignment 3</a></div></div></section><section class="unit"><div class="uh"><span class="unum">04</span><div><div class="un">Unit 4</div><h3>Workflow Orchestration &amp; Automated Pipelines</h3></div></div><div class="ut"><ul class="topics"><li>Airflow DAGs, operators and sensors</li><li>Kubeflow Pipelines (KFP)</li><li>TFX and ML metadata tracking</li><li>Scaling with Kubernetes executors</li></ul></div><div class="umat"><div class="sub">Study material</div><div class="btns"><a class="btn pdf main" href="files/24AIH6L01_Unit_04_Notes.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Notes</a><a class="btn pdf main" href="files/24AIH6L01_Unit_04_Classroom_Slides.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Slides</a></div><div class=sub>Assignments</div><div class=btns><a class="btn pdf" href="files/24AIH6L01_Unit_04_Assignment.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Assignment 4</a></div></div></section><section class="unit"><div class="uh"><span class="unum">05</span><div><div class="un">Unit 5</div><h3>Pipeline Security, Audit &amp; Ethical Compliance</h3></div></div><div class="ut"><ul class="topics"><li>SecOps for AI and image scanning</li><li>ML Metadata (MLMD) and lineage tracking</li><li>Bias detection with Fairlearn</li><li>Automated SHAP and LIME reports</li></ul></div><div class="umat"><div class="sub">Study material</div><div class="btns"><a class="btn pdf main" href="files/24AIH6L01_Unit_05_Notes.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Notes</a><a class="btn pdf main" href="files/24AIH6L01_Unit_05_Classroom_Slides.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Slides</a></div><div class=sub>Assignments</div><div class=btns><a class="btn pdf" href="files/24AIH6L01_Unit_05_Assignment.pdf" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /> <path d="M14 2v4a2 2 0 0 0 2 2h4" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></svg>Assignment 5</a></div></div></section></div>
+</section>
+
+<section class="view" id="v-syllabus" hidden>
+  <div class="segtabs" role="tablist" aria-label="Course"><button type="button" role="tab" data-syl="theory" aria-selected="true" class=on><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>Theory <span>24AIH6L01</span></button><button type="button" role="tab" data-syl="lab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg>Lab <span>24AIH6P01</span></button></div><div class="sylc" id="syl-theory">
+<div class="panel syl-head">
+  <div class="syl-title"><span class="eyebrow">Theory course &middot; 24AIH6L01</span>
+    <h2>Automated ML Pipelines &amp; CI/CD</h2></div>
+  <div class="stats">
+    <div class="stat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /> <circle cx="12" cy="8" r="6" /></svg><div><span class="eyebrow">Credits</span><b>3</b></div></div>
+    <div class="stat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg><div><span class="eyebrow">Teaching</span><b>3 lectures per week</b></div></div>
+    <div class="stat wide"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></svg><div class="evw"><span class="eyebrow">Evaluation &middot; 75 marks</span>
+      <div class="evbar"><i class="seg0" style="flex:10"><b>10</b></i><i class="seg1" style="flex:15"><b>15</b></i><i class="seg2" style="flex:50"><b>50</b></i></div><div class="evlegend"><span><i class="seg0"></i>TAE 10</span><span><i class="seg1"></i>CAE 15</span><span><i class="seg2"></i>ESE 50</span></div></div></div>
+  </div>
+  <div class="prereq long"><span class="eyebrow">Prerequisites</span><ul class="prelist"><li>Theory: Completion of Cloud Infrastructure &amp; Virtualization for AI (AI-H-501) or equivalent knowledge of Docker and Kubernetes</li><li>Programming: Proficiency in Python and familiarity with Software Engineering principles (Git, Unit Testing)</li><li>Machine Learning: Fundamental understanding of the ML lifecycle, from data preprocessing to model evaluation</li></ul></div>
+</div><section class="panel"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></svg>Course objectives</h3><ol class="objs"><li>To understand the challenges of transitioning ML models from research notebooks to production-grade APIs.</li><li>To master CI/CD principles specifically tailored for machine learning, including automated testing and deployment strategies.</li><li>To implement robust data versioning and centralized feature management using Data Version Control (DVC) and Feature Stores.</li><li>To design and orchestrate complex ML workflows using industry-standard tools like Airflow and Kubeflow.</li><li>To integrate security, auditability, and ethical compliance into automated AI pipelines.</li></ol></section><section class="panel"><div class="sechead"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg>Course outcomes</h3><span class="meta">After this course you will be able to</span></div><ul class="cos"><li><span class="co">CO1</span><div><p>Analyze the production gap and MLOps maturity levels to design resilient AI system architectures.</p><span class="lvl ">Analyze (L4)</span></div></li><li><span class="co">CO2</span><div><p>Build automated CI/CD pipelines for ML model packaging and implement risk-mitigated deployment strategies.</p><span class="lvl l6">Create (L6)</span></div></li><li><span class="co">CO3</span><div><p>Manage data-code parity using versioning tools and enforce data quality through automated validation schemas.</p><span class="lvl l3">Apply (L3)</span></div></li><li><span class="co">CO4</span><div><p>Develop and scale event-driven orchestration DAGs for enterprise-grade ML metadata tracking.</p><span class="lvl l6">Create (L6)</span></div></li><li><span class="co">CO5</span><div><p>Evaluate pipeline security vulnerabilities and integrate automated bias detection for responsible AI deployment.</p><span class="lvl l5">Evaluate (L5)</span></div></li></ul></section><section class="panel"><div class="sechead"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>Units</h3><span class="meta">5 units &middot; 45 hours</span></div><div class="ulist"><article class="urow noside"><span class="unum">01</span><div class="utitle"><span class="eyebrow">Unit 1</span><h4>MLOps Principles &amp; Production Lifecycle</h4><div class="umeta"><span class="meta"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg>9 hours</span><span class="meta co-m">CO1</span></div></div><ul class="utopics"><li>Production Gap</li><li>DevOps vs. MLOps</li><li>Google&#x27;s MLOps Levels</li><li>Technical Debt in AI (CACE principle)</li><li>Microservices vs. Monolithic architectures</li></ul><div class="uside"></div></article><article class="urow noside"><span class="unum">02</span><div class="utitle"><span class="eyebrow">Unit 2</span><h4>CI/CD for Machine Learning</h4><div class="umeta"><span class="meta"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg>9 hours</span><span class="meta co-m">CO2</span></div></div><ul class="utopics"><li>YAML pipelines</li><li>Unit/Integration/Property-based testing</li><li>Multi-stage builds</li><li>Semantic versioning</li><li>Blue-Green, Canary, and Shadow deployments</li></ul><div class="uside"></div></article><article class="urow noside"><span class="unum">03</span><div class="utitle"><span class="eyebrow">Unit 3</span><h4>Data Versioning &amp; Feature Engineering</h4><div class="umeta"><span class="meta"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg>9 hours</span><span class="meta co-m">CO3</span></div></div><ul class="utopics"><li>DVC Architecture</li><li>Metadata pointers</li><li>Schema enforcement (Great Expectations)</li><li>Offline/Online Feature Stores</li><li>Training-Serving skew</li></ul><div class="uside"></div></article><article class="urow noside"><span class="unum">04</span><div class="utitle"><span class="eyebrow">Unit 4</span><h4>Workflow Orchestration &amp; Automated Pipelines</h4><div class="umeta"><span class="meta"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg>9 hours</span><span class="meta co-m">CO4</span></div></div><ul class="utopics"><li>Airflow (DAGs, Operators, Sensors)</li><li>Kubeflow Pipelines (KFP)</li><li>TFX for metadata tracking</li><li>Scaling via Kubernetes executors</li></ul><div class="uside"></div></article><article class="urow noside"><span class="unum">05</span><div class="utitle"><span class="eyebrow">Unit 5</span><h4>Pipeline Security, Audit &amp; Ethical Compliance</h4><div class="umeta"><span class="meta"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg>9 hours</span><span class="meta co-m">CO5</span></div></div><ul class="utopics"><li>SecOps for AI</li><li>Image scanning</li><li>ML Metadata (MLMD)</li><li>Lineage tracking</li><li>Bias detection (Fairlearn)</li><li>Automated SHAP/LIME reports</li></ul><div class="uside"></div></article></div></section></div><div class="sylc" id="syl-lab" hidden>
+<div class="panel syl-head">
+  <div class="syl-title"><span class="eyebrow">Lab course &middot; 24AIH6P01</span>
+    <h2>Automated ML Pipelines &amp; CI/CD Lab</h2></div>
+  <div class="stats">
+    <div class="stat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /> <circle cx="12" cy="8" r="6" /></svg><div><span class="eyebrow">Credits</span><b>1</b></div></div>
+    <div class="stat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></svg><div><span class="eyebrow">Teaching</span><b>2 hours of practical per week</b></div></div>
+    <div class="stat wide"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></svg><div class="evw"><span class="eyebrow">Evaluation &middot; 25 marks</span>
+      <div class="evbar"><i class="seg0" style="flex:10"><b>10</b></i><i class="seg1" style="flex:15"><b>15</b></i></div><div class="evlegend"><span><i class="seg0"></i>Internal 10</span><span><i class="seg1"></i>External 15</span></div></div></div>
+  </div>
+  <div class="prereq long"><span class="eyebrow">Prerequisites</span><ul class="prelist"><li>Hands-on experience with Docker and Kubernetes from the Cloud Infrastructure &amp; Virtualization for AI Lab</li><li>Proficiency in Python testing frameworks (e.g., PyTest) and Git version control workflows</li><li>Basic understanding of cloud storage services (S3, GCS, or Azure Blob)</li></ul></div>
+</div><section class="panel"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></svg>Course objectives</h3><ol class="objs"><li>To implement automated code quality and data validation suites within integrated CI pipelines.</li><li>To master data-code parity and versioning techniques using DVC and Feature Stores.</li><li>To develop and deploy complex, event-driven orchestration workflows for end-to-end MLOps.</li><li>To utilize multi-stage Docker builds and continuous training strategies for ML models.</li><li>To perform vulnerability assessments and automate security scans on containerized AI applications.</li></ol></section><section class="panel"><div class="sechead"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m9 12 2 2 4-4" /></svg>Course outcomes</h3><span class="meta">After this course you will be able to</span></div><ul class="cos"><li><span class="co">CO1</span><div><p>Design and implement automated CI pipelines for code linting, unit testing, and vulnerability scanning.</p><span class="lvl l6">Create (L6)</span></div></li><li><span class="co">CO2</span><div><p>Orchestrate complex ML lifecycles using Airflow/Kubeflow and manage data parity via DVC.</p><span class="lvl l3">Apply (L3)</span></div></li><li><span class="co">CO3</span><div><p>Build a complete CI/CD/CT pipeline that automates model retraining, validation, and containerized deployment.</p><span class="lvl l6">Create (L6)</span></div></li><li><span class="co">CO4</span><div><p>Integrate feature stores and data contract testing into production machine learning workflows.</p><span class="lvl l3">Apply (L3)</span></div></li><li><span class="co">CO5</span><div><p>Evaluate and mitigate security vulnerabilities in AI applications through automated assessment tools.</p><span class="lvl l5">Evaluate (L5)</span></div></li></ul></section><section class="panel"><div class="sechead"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg>List of practicals</h3><span class="meta">10 practicals</span></div><div class="callout"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></svg><p>All practicals use one case study, Saffron Abacus Credit, in your own repository. Practical 1 is P1 on the Practicals tab, and P0 is the first setup session.</p></div><ol class="plist"><li><span class="pid">P1</span><div><p>Repository &amp; CI Setup: Initialize a Git repository with GitHub Actions to run Flake8 and Black for automated code formatting and linting.</p></div></li><li><span class="pid">P2</span><div><p>Automated ML Unit Testing: Write PyTest suites for validating data-cleaning functions and integrate them into a GitHub Actions CI pipeline.</p></div></li><li><span class="pid">P3</span><div><p>Data Versioning (DVC): Use DVC to track a multi-GB dataset, push data to a remote cloud bucket, and pull it in a separate compute environment.</p></div></li><li><span class="pid">P4</span><div><p>Data Contract Testing: Create a Great Expectations validation suite that automatically checks a CSV file for missing values and distribution shifts during CI.</p></div></li><li><span class="pid">P5</span><div><p>Multi-Stage Dockerization: Build an optimized Docker image for a scikit-learn model using multi-stage builds to minimize image size and attack surface.</p></div></li><li><span class="pid">P6</span><div><p>Airflow DAG Development: Design an Apache Airflow DAG with 5+ tasks to automate data ingestion, cleaning, training, and evaluation.</p></div></li><li><span class="pid">P7</span><div><p>Pipeline Orchestration: Implement a Kubeflow Pipeline or Airflow DAG that triggers an external retraining job when a new file appears in a cloud folder.</p></div></li><li><span class="pid">P8</span><div><p>Feature Store Integration: Use Feast to define an entity and feature view, and fetch features for both training (offline) and inference (online) scenarios.</p></div></li><li><span class="pid">P9</span><div><p>Vulnerability Assessment: Perform an automated security scan on a containerized AI application using Trivy and fix identified high-severity vulnerabilities.</p></div></li><li><span class="pid">P10</span><div><p>Full CI/CD/CT Pipeline: Integrate Git, DVC, and GitHub Actions to build a pipeline where a data update triggers a model rebuild, test, and container push.</p></div></li></ol></section><section class="panel"><div class="sechead"><h3 class="ph3"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg>Mini project (any one compulsory)</h3><span class="meta">3 options</span></div><ol class="plist"><li><span class="pid">Option 1</span><div><p>Develop an automated &quot;Continuous Training&quot; system where drift detection in production triggers an Airflow DAG to retrain and redeploy a model.</p></div></li><li><span class="pid">Option 2</span><div><p>Build a secure, auditable MLOps platform including a Feature Store, metadata tracking, and automated Bias/Fairness reports for each deployment.</p></div></li><li><span class="pid">Option 3</span><div><p>Self-Evolving Pipeline Frameworks: Research and develop an automated pipeline methodology that addresses systemic bottlenecks in the ML lifecycle.</p></div></li></ol></section></div>
+</section>
+
+<section class="view" id="v-about" hidden>
+  <div class="panel" style="display:grid;gap:1.4rem"><section class="cs"><h3>What this course is about</h3><p>A machine learning model that works in a notebook is only the start. In production the data keeps changing, models must be retrained, tested, packaged, deployed and audited, and every step must be repeatable. This course teaches MLOps: how to build automated, tested, versioned and secure pipelines that take a model from a laptop to production and keep it healthy. The theory course explains the principles and tools; the lab builds one real pipeline step by step.</p>
+</section><section class="cs"><h3>The Saffron Abacus Credit lab</h3><p><strong>Saffron Abacus Credit</strong> is a fictional Pune lender of small personal loans (synthetic data made for this course). A model predicts the probability that an applicant will default. Over the semester you are the MLOps engineer of its data team: you build the pipeline around the model with GitHub Actions, PyTest, DVC, Great Expectations, Docker, Airflow, Feast and Trivy. Everything runs in your own GitHub repository and codespace, so nothing has to be installed on your computer. Your files, faults and targets come from your roll number.</p>
+</section><section class="cs"><h3>Lab schedule</h3><div class="tw"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Practical</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>P0 Set Up Your Workspace</td>
+</tr>
+<tr>
+<td>2</td>
+<td>P1 Repository and CI Setup: Black and Flake8</td>
+</tr>
+<tr>
+<td>3</td>
+<td>P2 Automated ML Unit Testing with PyTest in CI</td>
+</tr>
+<tr>
+<td>4</td>
+<td>P3 Data Versioning with DVC and a Remote Store</td>
+</tr>
+<tr>
+<td>5</td>
+<td>P4 Data Contract Testing with Great Expectations</td>
+</tr>
+<tr>
+<td>6</td>
+<td>P5 Multi-Stage Dockerization of a scikit-learn Model</td>
+</tr>
+<tr>
+<td>7</td>
+<td>P6 Airflow DAG Development: Ingest to Evaluate</td>
+</tr>
+<tr>
+<td>8</td>
+<td>P7 Event-Driven Pipeline Orchestration</td>
+</tr>
+<tr>
+<td>9</td>
+<td>P8 Feature Store Integration with Feast</td>
+</tr>
+<tr>
+<td>10</td>
+<td>P9 Vulnerability Assessment with Trivy</td>
+</tr>
+<tr>
+<td>11</td>
+<td>P10 Full CI/CD/CT Pipeline</td>
+</tr>
+<tr>
+<td>12 and 13</td>
+<td>Mini project (any one option)</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="cs"><h3>How the lab is evaluated</h3><p>A practical is complete when <code>lab check</code> shows every gate as PASS. The internal marks (INT, 10) are the average of the practicals and the mini project, scaled to 10. The external examination (EXT, 15) is a practical examination with viva on any practical.</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Marks per practical</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Working output</td>
+<td>4</td>
+<td>All gates of <code>lab check</code> pass in front of the examiner, and the Core steps are in your repository history</td>
+</tr>
+<tr>
+<td>Understanding</td>
+<td>3</td>
+<td>You can explain each command and file you used, and answer the viva questions with your own numbers</td>
+</tr>
+<tr>
+<td>Documentation</td>
+<td>2</td>
+<td>The Experiment table, outputs and observations are written in your journal</td>
+</tr>
+<tr>
+<td>Timeliness</td>
+<td>1</td>
+<td>Completed and shown in the week it was scheduled</td>
+</tr>
+</tbody>
+</table></div>
+</section></div>
+</section>
+
+<section class="view" id="v-notices" hidden>
+  <div class="panel"><h2>Notices</h2><div class="notes"><article class="note"><time>14 Dec 2026</time><p>Welcome to Automated ML Pipelines &amp; CI/CD. Bookmark this page: everything for the theory and the lab is here.</p>
+<p>For the first practical (P0), watch the P0 video, print the front part of the lab manual and the P0 chapter, and bring them with your journal. Before the lab, check that the email address of your GitHub account is verified.</p>
+</article><article class="note"><time>14 Dec 2026</time><p>Lab sessions start this week. Find your batch and lab timing on the class timetable.</p>
+</article></div></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap"><span>Prof. Tushar R. Mahore &middot; Automated ML Pipelines &amp; CI/CD</span><span>Updated 13 Dec 2026</span></div></footer>
+
+<script>
+(function(){
+  var views=["home","guide","practicals","theory","syllabus","about","notices"];
+  function show(v, target){
+    views.forEach(function(n){ document.getElementById("v-"+n).hidden = (n!==v); });
+    document.querySelectorAll("nav a").forEach(function(a){ a.classList.toggle("on", a.dataset.v===v); a.setAttribute("aria-current", a.dataset.v===v ? "page" : "false"); });
+    if(target){ var el=document.getElementById(target); if(el){ if(el.tagName==="DETAILS") el.open=true; setTimeout(function(){ el.scrollIntoView({block:"start"}); },30); return; } }
+    window.scrollTo(0,0);
+  }
+  function route(){
+    var h=(location.hash||"#home").slice(1);
+    if(views.indexOf(h)>=0) return show(h);
+    if(/^p\d\d$/.test(h)) return show("practicals", h);
+    if(/^g-/.test(h)) return show("guide", h);
+    if(h==="lab") return show("practicals");
+    var el=document.getElementById(h), v=el && el.closest(".view");
+    if(v) return show(v.id.slice(2), h);
+    show("home");
+  }
+  document.addEventListener("click", function(ev){
+    var b=ev.target.closest(".copy"); if(!b) return;
+    var txt=b.parentNode.querySelector("pre").innerText;
+    function done(){ b.textContent="Copied"; setTimeout(function(){ b.textContent="Copy"; },1500); }
+    try{ navigator.clipboard.writeText(txt).then(done, function(){ sel(b.parentNode.querySelector("pre")); }); }catch(e){ sel(b.parentNode.querySelector("pre")); }
+    function sel(el){ var r=document.createRange(); r.selectNodeContents(el); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent="Press Ctrl+C"; }
+  });
+  document.addEventListener("click", function(ev){
+    var t=ev.target.closest(".segtabs button"); if(!t) return;
+    document.querySelectorAll(".segtabs button").forEach(function(b){ var on=(b===t); b.classList.toggle("on",on); b.setAttribute("aria-selected",on); });
+    document.querySelectorAll(".sylc").forEach(function(c){ c.hidden = (c.id!=="syl-"+t.dataset.syl); });
+  });
+  document.querySelector(".theme").addEventListener("click", function(){
+    var r=document.documentElement, cur=r.getAttribute("data-theme");
+    if(!cur) cur = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    var next = cur==="light" ? "dark" : "light";
+    r.setAttribute("data-theme", next);
+    try{ localStorage.setItem("fe-theme", next); }catch(e){}
+  });
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+<!--/BODY-->
+</body>
+</html>
