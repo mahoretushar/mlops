@@ -144,7 +144,8 @@ th{font:600 0.75rem var(--mono);letter-spacing:0.05em;text-transform:uppercase;c
 
 .att-q{width:100%;box-sizing:border-box;padding:0.65rem 0.8rem;margin:0.9rem 0 0.4rem;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 .att-q:focus{outline:2px solid var(--accent);outline-offset:1px}
-.att-t td.n{font-family:var(--mono);white-space:nowrap}
+.att-t td.n,.lec-t td.n{font-family:var(--mono);white-space:nowrap}
+.lec-t td{vertical-align:top}
 .att-t tbody tr{cursor:pointer}
 .att-t tbody tr:hover td,.att-t tbody tr.sel td{background:var(--tint)}
 .att-t .low{color:var(--warm);font-weight:700}
@@ -435,6 +436,7 @@ blockquote strong:first-child{color:var(--now);margin-right:0.2rem}
   <a href="#syllabus" data-v="syllabus">Syllabus</a>
   <a href="#about" data-v="about">About</a>
   <a href="#notices" data-v="notices">Notices</a>
+  <a href="#lectures" data-v="lectures">Lectures conducted</a>
   <a href="#attendance" data-v="attendance">Attendance</a>
 </div></nav>
 
@@ -771,6 +773,13 @@ git push</code></pre></div>
 </article></div></div>
 </section>
 
+<section class="view" id="v-lectures" hidden>
+  <div class="panel">
+    <h2>Lectures conducted</h2>
+    <p class="muted">No lecture has been held yet. The topics of each lecture appear here after it is held.</p>
+    <p class="muted" style="margin:0.8rem 0 0">Newest lecture first. Missed a lecture? Read the notes sections in its row (Theory tab) before the next class, and ask your teacher about anything unclear.</p>
+  </div>
+</section>
 <section class="view" id="v-attendance" hidden>
   <div class="panel">
     <h2>Attendance</h2>
@@ -781,7 +790,7 @@ git push</code></pre></div>
     <p class="muted" style="margin:0.8rem 0 0">You need at least 75% in theory and in practicals. Tap your row to see each lecture and practical. If something looks wrong, tell your teacher in the next class.</p>
   </div>
 </section>
-<script type="application/json" id="att-data">{"updated":"14 Dec 2026","sheets":[{"name":"Theory","sessions":[],"students":[{"roll":1,"name":"Johnsen Abraham","marks":""},{"roll":5,"name":"Bhad Pallavi Sunil","marks":""},{"roll":6,"name":"Bhange Khandu Dnyanoba","marks":""},{"roll":8,"name":"Bhosale Karan Sachin","marks":""},{"roll":9,"name":"Bhosale Pournima Santosh","marks":""},{"roll":10,"name":"Parth Vinod Bhosale","marks":""},{"roll":11,"name":"Biswas Deep Dinesh","marks":""},{"roll":17,"name":"Ghodekar Vedika Sachin","marks":""},{"roll":20,"name":"Gupta Jay Gaurishankar","marks":""},{"roll":27,"name":"Kale Tanuja Chandrakant","marks":""},{"roll":30,"name":"Kashid Anirudha Prabhakar","marks":""},{"roll":31,"name":"Kenjale Shruti Pramod","marks":""},{"roll":44,"name":"Nerkar Parth Vijay","marks":""},{"roll":45,"name":"Padmawar Vedant Vijay","marks":""},{"roll":51,"name":"Rajput Krish Deepak","marks":""},{"roll":54,"name":"Raut Madhura Tukaram","marks":""},{"roll":58,"name":"Sayyed Abdul Zayed","marks":""},{"roll":65,"name":"Waghmore Viraj Mauli","marks":""},{"roll":69,"name":"Jiwaje Apurv Santosh","marks":""},{"roll":70,"name":"Nandini Janardahan Mhaske","marks":""},{"roll":73,"name":"Tanvi Dhanraj Shinde","marks":""},{"roll":74,"name":"Patil Krushna Kishor","marks":""},{"roll":77,"name":"Jadhav Apurva Dipak","marks":""},{"roll":78,"name":"Chavan Vedant Kiran","marks":""}]},{"name":"Practical B1","sessions":[],"students":[{"roll":1,"name":"Johnsen Abraham","marks":""},{"roll":5,"name":"Bhad Pallavi Sunil","marks":""},{"roll":6,"name":"Bhange Khandu Dnyanoba","marks":""},{"roll":8,"name":"Bhosale Karan Sachin","marks":""},{"roll":9,"name":"Bhosale Pournima Santosh","marks":""},{"roll":10,"name":"Parth Vinod Bhosale","marks":""},{"roll":11,"name":"Biswas Deep Dinesh","marks":""},{"roll":17,"name":"Ghodekar Vedika Sachin","marks":""},{"roll":20,"name":"Gupta Jay Gaurishankar","marks":""},{"roll":27,"name":"Kale Tanuja Chandrakant","marks":""},{"roll":30,"name":"Kashid Anirudha Prabhakar","marks":""},{"roll":31,"name":"Kenjale Shruti Pramod","marks":""},{"roll":44,"name":"Nerkar Parth Vijay","marks":""},{"roll":45,"name":"Padmawar Vedant Vijay","marks":""},{"roll":51,"name":"Rajput Krish Deepak","marks":""},{"roll":54,"name":"Raut Madhura Tukaram","marks":""},{"roll":58,"name":"Sayyed Abdul Zayed","marks":""},{"roll":65,"name":"Waghmore Viraj Mauli","marks":""},{"roll":69,"name":"Jiwaje Apurv Santosh","marks":""},{"roll":70,"name":"Nandini Janardahan Mhaske","marks":""},{"roll":73,"name":"Tanvi Dhanraj Shinde","marks":""},{"roll":74,"name":"Patil Krushna Kishor","marks":""},{"roll":77,"name":"Jadhav Apurva Dipak","marks":""},{"roll":78,"name":"Chavan Vedant Kiran","marks":""}]}]}</script>
+<script type="application/json" id="att-data">{"updated":"15 Dec 2026","sheets":[{"name":"Theory","sessions":[],"students":[{"roll":1,"name":"Johnsen Abraham","marks":""},{"roll":5,"name":"Bhad Pallavi Sunil","marks":""},{"roll":6,"name":"Bhange Khandu Dnyanoba","marks":""},{"roll":8,"name":"Bhosale Karan Sachin","marks":""},{"roll":9,"name":"Bhosale Pournima Santosh","marks":""},{"roll":10,"name":"Parth Vinod Bhosale","marks":""},{"roll":11,"name":"Biswas Deep Dinesh","marks":""},{"roll":17,"name":"Ghodekar Vedika Sachin","marks":""},{"roll":20,"name":"Gupta Jay Gaurishankar","marks":""},{"roll":27,"name":"Kale Tanuja Chandrakant","marks":""},{"roll":30,"name":"Kashid Anirudha Prabhakar","marks":""},{"roll":31,"name":"Kenjale Shruti Pramod","marks":""},{"roll":44,"name":"Nerkar Parth Vijay","marks":""},{"roll":45,"name":"Padmawar Vedant Vijay","marks":""},{"roll":51,"name":"Rajput Krish Deepak","marks":""},{"roll":54,"name":"Raut Madhura Tukaram","marks":""},{"roll":58,"name":"Sayyed Abdul Zayed","marks":""},{"roll":65,"name":"Waghmore Viraj Mauli","marks":""},{"roll":69,"name":"Jiwaje Apurv Santosh","marks":""},{"roll":70,"name":"Nandini Janardahan Mhaske","marks":""},{"roll":73,"name":"Tanvi Dhanraj Shinde","marks":""},{"roll":74,"name":"Patil Krushna Kishor","marks":""},{"roll":77,"name":"Jadhav Apurva Dipak","marks":""},{"roll":78,"name":"Chavan Vedant Kiran","marks":""}]},{"name":"Practical B1","sessions":[],"students":[{"roll":1,"name":"Johnsen Abraham","marks":""},{"roll":5,"name":"Bhad Pallavi Sunil","marks":""},{"roll":6,"name":"Bhange Khandu Dnyanoba","marks":""},{"roll":8,"name":"Bhosale Karan Sachin","marks":""},{"roll":9,"name":"Bhosale Pournima Santosh","marks":""},{"roll":10,"name":"Parth Vinod Bhosale","marks":""},{"roll":11,"name":"Biswas Deep Dinesh","marks":""},{"roll":17,"name":"Ghodekar Vedika Sachin","marks":""},{"roll":20,"name":"Gupta Jay Gaurishankar","marks":""},{"roll":27,"name":"Kale Tanuja Chandrakant","marks":""},{"roll":30,"name":"Kashid Anirudha Prabhakar","marks":""},{"roll":31,"name":"Kenjale Shruti Pramod","marks":""},{"roll":44,"name":"Nerkar Parth Vijay","marks":""},{"roll":45,"name":"Padmawar Vedant Vijay","marks":""},{"roll":51,"name":"Rajput Krish Deepak","marks":""},{"roll":54,"name":"Raut Madhura Tukaram","marks":""},{"roll":58,"name":"Sayyed Abdul Zayed","marks":""},{"roll":65,"name":"Waghmore Viraj Mauli","marks":""},{"roll":69,"name":"Jiwaje Apurv Santosh","marks":""},{"roll":70,"name":"Nandini Janardahan Mhaske","marks":""},{"roll":73,"name":"Tanvi Dhanraj Shinde","marks":""},{"roll":74,"name":"Patil Krushna Kishor","marks":""},{"roll":77,"name":"Jadhav Apurva Dipak","marks":""},{"roll":78,"name":"Chavan Vedant Kiran","marks":""}]}]}</script>
 <script>
 (function(){
   var D=JSON.parse(document.getElementById("att-data").textContent), MIN=75;
@@ -801,7 +810,7 @@ git push</code></pre></div>
   var hasPr=pr.length>0, many=pr.length>1;
   document.getElementById("att-h").innerHTML="<th>Roll</th><th>Name</th>"+(many?"<th class=hb>Batch</th>":"")+"<th>Theory</th>"+(hasPr?"<th>Practical</th>":"");
   var parts=["Updated "+D.updated+"."];
-  if(th) parts.push(th.sessions.length+" lectures held.");
+  if(th) parts.push(th.sessions.length+(th.sessions.length===1?" lecture held.":" lectures held."));
   pr.forEach(function(s){ parts.push((many?s.name.replace(/^Practical\s*/i,"Batch ")+": ":"Practicals: ")+s.sessions.length+" held."); });
   document.getElementById("att-sum").textContent=parts.join(" ");
   var body=document.getElementById("att-b");
@@ -834,11 +843,11 @@ git push</code></pre></div>
 
 </div></main>
 
-<footer><div class="wrap"><span>Prof. Tushar R. Mahore &middot; Automated ML Pipelines &amp; CI/CD</span><span>Updated 14 Dec 2026</span></div></footer>
+<footer><div class="wrap"><span>Prof. Tushar R. Mahore &middot; Automated ML Pipelines &amp; CI/CD</span><span>Updated 15 Dec 2026</span></div></footer>
 
 <script>
 (function(){
-  var views=["home","guide","practicals","theory","syllabus","about","notices","attendance"].filter(function(n){ return document.getElementById("v-"+n); });
+  var views=["home","guide","practicals","theory","syllabus","about","notices","lectures","attendance"].filter(function(n){ return document.getElementById("v-"+n); });
   function show(v, target){
     views.forEach(function(n){ document.getElementById("v-"+n).hidden = (n!==v); });
     document.querySelectorAll("nav a").forEach(function(a){ a.classList.toggle("on", a.dataset.v===v); a.setAttribute("aria-current", a.dataset.v===v ? "page" : "false"); });
