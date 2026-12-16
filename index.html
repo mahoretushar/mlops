@@ -48,6 +48,15 @@ h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}
 .eyebrow,.sub,.un{font:600 0.72rem var(--mono);letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
 
 /* header */
+.nbar{display:block;background:var(--now);color:var(--on-now);text-decoration:none;font:600 0.92rem/1.4 var(--sans)}
+.nbar .wrap{display:flex;align-items:center;gap:0.7rem;padding-block:0.55rem;white-space:nowrap;overflow:hidden}
+.nbar-tag{text-transform:uppercase;letter-spacing:0.06em;font-size:0.75rem;border:1.5px solid currentColor;border-radius:5px;padding:0.05rem 0.4rem}
+.nbar-date{font-family:var(--mono,monospace);font-size:0.85rem}
+.nbar-text{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nbar-go{margin-left:auto}
+.nbar:hover{background:var(--now-hi)}
+@media (max-width:640px){.nbar .wrap{white-space:normal;flex-wrap:wrap;row-gap:0.25rem}.nbar-text{flex:1 1 100%;order:3}.nbar-go{margin-left:auto}}
+@media print{.nbar{display:none}}
 header{background:var(--panel);border-bottom:1px solid var(--line)}
 header .wrap{padding-block:1.6rem 1.1rem;display:grid;gap:0.35rem}
 .codes{display:flex;flex-wrap:wrap;gap:0.4rem 0.9rem;font:500 0.78rem var(--mono);color:var(--muted)}
@@ -436,6 +445,7 @@ blockquote strong:first-child{color:var(--now);margin-right:0.2rem}
 </head>
 <body>
 <!--BODY-->
+<a class="nbar" href="#notices"><div class="wrap"><span class="nbar-tag">Latest notice</span><span class="nbar-date">14 Dec 2026</span><span class="nbar-text">Welcome to Automated ML Pipelines &amp; CI/CD</span><span class="nbar-go">Read &rarr;</span></div></a>
 <header><div class="wrap">
   <div class="codes"><span><b>24AIH6L01</b> theory</span><span><b>24AIH6P01</b> lab</span><span>AY 2026-27</span></div>
   <h1>Automated ML Pipelines &amp; CI/CD</h1>
